@@ -1,0 +1,75 @@
+# Architect · Backend Server Lab
+
+Build a server room, trigger an incident, then rewind and test a different design against the same requests. Architect is a browser-based system design lab for learning how failures spread across a backend.
+
+[Launch the lab](https://architect-incident-lab.vercel.app/) · [Try a replay](https://architect-incident-lab.vercel.app/replay.html?case=0&at=18&plan=11-warm) · [Read the design](DESIGN.md)
+
+## Try a cache stampede in 60 seconds
+
+1. Open the [Time machine](https://architect-incident-lab.vercel.app/replay.html) and select **Cache stampede**. At second 18, request `18-0` misses Redis and times out at PostgreSQL.
+2. Inspect **Redis**. Many keys expired together at second 15. The resulting burst of SQL work triggered retries that compete with fresh requests.
+3. Click **Before incident** to rewind to second 11. Select **Stagger Redis refresh** and click **Fork here**.
+4. Scrub to second 18. Switch between **A Original** and **B Alternate** and inspect the same request. Compare the full run below the timeline.
+
+Both simulations receive 312,101 requests over 60 seconds. These are reproducible outputs from the v0.3.0 teaching model.
+
+| Metric | Original | Staggered refresh |
+| --- | ---: | ---: |
+| Request `18-0` | HTTP 504 in 1,000 ms | HTTP 200 in 14 ms |
+| Failed requests | 220,969 | 0 |
+| Availability | 29.20% | 100.00% |
+| p99 response time | 1,000 ms | 78 ms |
+| Provisioned credits per hour | 21 | 22 |
+
+**Next experiment** — In [Hot partition](https://architect-incident-lab.vercel.app/replay.html?case=1&at=26), inspect Kafka. Try splitting the database at second 15, undo it, then rebalance incoming events at the same second. Watch which change affects partition lag.
+
+## Explore the labs
+
+| Lab | What you control | What to watch |
+| --- | --- | --- |
+| [Server lab](https://architect-incident-lab.vercel.app/) | Add and remove servers in a 3D room. Try three timed missions. | Utilization, latency and budget |
+| [Systems lab](https://architect-incident-lab.vercel.app/#systems) | Diagnose 17 incidents or configure a custom scenario. | Downstream pressure, recovery and backlog |
+| [Backend lab](https://architect-incident-lab.vercel.app/room.html) | Build a 16-bay room or follow eight guided patterns. | Read/write mix, routing and queue capacity |
+| [Time machine](https://architect-incident-lab.vercel.app/replay.html) | Trace packets, fork a run and ask ANVIL to test a fix. | Changes in loss, tail latency, lag and cost |
+
+Choose **Replay room** in the backend lab to simulate your equipment and workload from a fresh start. Preset replays support shareable links. Custom room data stays in the browser.
+
+## Run locally
+
+Use Node.js 22+, npm and Python 3. The app uses native JavaScript modules. Serve the files over HTTP so modules and voice clips load correctly.
+
+~~~sh
+git clone https://github.com/thevueeguy/backend-server-lab.git
+cd backend-server-lab
+npm ci
+npm start
+~~~
+
+Open [localhost on port 8080](http://127.0.0.1:8080/). WebGL enables the orbit camera in Server lab. A fixed view is available without WebGL. Sound is opt-in.
+
+## Test and develop
+
+~~~sh
+npm test
+~~~
+
+The suite checks mission scoring, scenario recovery, saved rooms, queue conservation, request identity across forks and replay links. A Three.js context warning is expected under jsdom. Check audio and GPU rendering separately in a browser.
+
+If you change the replay model, action costs or scoring weights, regenerate ANVIL's examples and rerun the suite.
+
+~~~sh
+npm run train
+npm test
+~~~
+
+ANVIL uses local nearest-neighbor matching and verifies its shortlist through simulation. No API key or external inference service is required. See [how recommendations work](DESIGN.md#how-anvil-chooses-a-fix).
+
+## Deploy
+
+Serve `public/` at the site root on a static host. For Vercel, import the repository root. [vercel.json](vercel.json) specifies the output directory and skips build and install steps.
+
+All databases, queues, traffic and failures are simulated. Capacities and credits illustrate trade-offs. Do not use the results for production sizing or cloud billing estimates.
+
+## Credits
+
+The 3D scene uses a vendored copy of [Three.js](public/THREE-LICENSE.txt). Voice announcements use prerecorded Kokoro clips. The browser synthesizes the equipment sounds and alarms.
