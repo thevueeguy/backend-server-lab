@@ -1,10 +1,10 @@
-import {parts,max} from './engine.js'
+import {parts,max,capacity} from './engine.js'
 const preset=(name,load,writes,extra='',fault='none')=>({name,load,writes,fault,slots:('lb api api cache db queue worker worker '+extra).trim().split(' ')})
 export const cases=[
  preset('Cache stampede',5200,15,'','cold'),
  preset('Hot partition',5200,67,'shard worker','skew'),
  preset('Flash sale',2800,12,'','flash'),
- preset('Slow primary',4700,29,'','slow')
+ preset('Slow primary',4700,29,'','primarySlow')
 ]
 export const actions={
  warm:['Stagger Redis refresh',1,'Refresh four key groups ahead of expiry. Adds background reads.'],
@@ -26,7 +26,7 @@ export function choices(c,events){
  const n=counts(c),has=id=>events.some(e=>e.id===id)
  return Object.keys(actions).filter(id=>!has(id)&&({
  warm:n.cache||has('cache'),read:n.replica<max.replica,cap:true,shard:n.shard<max.shard,
- scale:true,balance:n.queue||has('queue'),worker:(n.queue||has('queue'))&&n.worker+Number(has('queue'))<3,
+ scale:n.api+2<=max.api,balance:c.fault==='skew'&&(n.queue||has('queue')),worker:(n.queue||has('queue'))&&n.worker+Number(has('queue'))<3,
  cache:!n.cache,db:!n.db,queue:!n.queue,guard:c.fault==='bots'&&!n.guard
  })[id])
 }
@@ -46,12 +46,13 @@ export function run(c,events=[],detail=true){
    if(e.id==='cache')expiry.fill(t)
   }
   const on=k=>active.has(k),wave=t>=15&&t<43
-  const incoming=Math.round(c.load*(1+.035*Math.sin(t*2.7))*(wave&&c.fault==='flash'?3:1))
-  const bots=wave&&c.fault==='bots'&&!n.guard&&!on('guard')?6000:0
-  const api=3000*Math.max(0,((n.lb||on('scale'))?n.api:Math.min(1,n.api))+2*on('scale')-(wave&&c.fault==='down'?1:0))
-  const db=(n.db||on('db'))?(1+n.shard+on('shard'))*(wave&&c.fault==='slow'?700:2000):0
-  const cached=n.cache||on('cache'),queue=n.queue||on('queue')
-  const copies=1800*(n.replica+on('read'))
+  const incoming=c.custom?c.load:Math.round(c.load*(1+.035*Math.sin(t*2.7))*(wave&&c.fault==='flash'?3:1))
+  const equipment={...n,api:n.api+2*on('scale'),lb:n.lb||on('scale'),db:n.db||on('db'),
+   shard:n.shard+on('shard'),replica:n.replica+on('read'),guard:n.guard||on('guard'),
+   queue:!!(n.queue||on('queue')),worker:n.worker+on('worker')+on('queue')}
+  const {bots,active:online,storage:db,rep:copies,workers,perWorker}=capacity(equipment,wave?c.fault:'none')
+  const api=online*3000,cached=n.cache||on('cache'),queue=equipment.queue
+  if(!db)expiry.fill(t)
   let spare=copies,sql=retries,hit=0,miss=0,fail=0,timeouts=0,reject=0,full=0,sync=0
   const times=new Uint32Array(1001),samples=[],fills=new Set()
   if(cached&&on('warm'))for(let k=0;k<24;k++){
@@ -100,9 +101,9 @@ export function run(c,events=[],detail=true){
   }
   // Bounded cache-fill throughput. A miss can only populate a key after SQL succeeds.
   for(const k of [...fills].filter(k=>!ttl[k]).slice(0,3))expiry[k]=t+25
-  const workers=Math.min(3,n.worker+on('worker')+on('queue'))
+
   if(queue&&workers)for(let w=0;w<workers;w++){
-   let budget=1500
+   let budget=perWorker
    for(let j=0;j<3;j++){
     const p=(t+j)%3
     if(p%workers!==w)continue
@@ -110,8 +111,10 @@ export function run(c,events=[],detail=true){
     acked[p]+=done;budget-=done;lag-=done
    }
   }
+  const lagChange=lag-(frames.at(-1)?.lag||0)
+  const state=fail?'Failing':lagChange>0?'Degraded':lag?(lagChange<0?'Draining':'Stalled'):'Healthy'
   peak=Math.max(peak,lag);lost+=fail;total+=incoming
-  if(detail)frames.push({t,incoming,api,db,sql,retries,bots,hit,miss,ttl,lag,queue,workers,
+  if(detail)frames.push({t,state,lagChange,incoming,api,db,sql,retries,bots,hit,miss,ttl,lag,queue,workers,perWorker,
     published:[...published],acked:[...acked],samples,p99:percentile(times),fail,timeouts,reject,full,price})
   retries=Math.min(6000,Math.floor(timeouts*(on('cap')?.05:.65)))
  }

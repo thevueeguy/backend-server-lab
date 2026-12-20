@@ -44,6 +44,23 @@ function announce(force=false){
  log(text)
  if(!acked||!grade){audio.alarm(grade);audio.narrate(text,key,grade>1?820:490)}
 }
+let drill=false
+$('practice').onclick=()=>{
+ if(drill){reset();return}
+ reset()
+ drill=true
+ $('spike').click()
+}
+function coach(online,rps){
+ if(!drill)return
+ const solved=online===3
+ $('goal').textContent=solved?'Checkout recovered':online>3?'Make it cost-efficient':'Keep checkout online'
+ $('objective').textContent=solved?'Three servers handle 15,000 requests/s. You have 2,600 requests/s of headroom. What happens if a cache fails?':
+  online>3?'No drops, but you are paying for spare capacity. Try taking one server offline.':
+  fmt(rps-online*5000)+' requests/s dropped. Each online API adds 5,000 requests/s. Add a server or restore an offline one.'
+ $('continue').hidden=!solved
+ $('practice').textContent='End drill'
+}
 function display(){
  const rps=+$('load').value,prev=current
  current=measure(rows,rps)
@@ -72,6 +89,8 @@ function display(){
  $('fail').querySelector('span').textContent=selected().on?'Take offline':'Restore'
  $('spike').querySelector('span').textContent=savedRate!==undefined?'End spike':'Traffic spike'
  ;[fmt(served),latency||'—',error.toFixed(1)].forEach((v,i)=>$('val'+i).textContent=v)
+ if(drill&&rps!==12400)endDrill()
+ coach(n,rps)
  if(run)drawHUD()
 }
 $('sound').onclick=()=>{audio.toggle();soundStatus();audio.airflow(current.u,current.n);if(audio.enabled){clearTimeout(timer);announce(true)}}
@@ -127,7 +146,15 @@ function sample(){
  }
  if(audio.enabled&&!acked&&current.grade>=2&&Date.now()-lastRepeat>=8000){lastRepeat=Date.now();audio.alarm(current.grade)}
 }
+function endDrill(){
+ drill=false
+ $('goal').textContent='Can checkout handle a rush?'
+ $('objective').textContent='Serve 12,400 requests/s with zero drops using the fewest online servers. Start with a fresh two-server cluster.'
+ $('continue').hidden=true
+ $('practice').textContent='Start traffic drill'
+}
 function reset(){
+ endDrill()
  rows=[];create();create();sel=rows[0].id;history=[];savedRate=undefined;acked=false;current=null;lastGrade=0
  clearTimeout(timer);audio.stopSpeech();$('load').value=6400;$('events').replaceChildren();display();log('Simulation started.');sample()
 }

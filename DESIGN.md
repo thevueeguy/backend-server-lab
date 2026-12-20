@@ -33,6 +33,12 @@ flowchart TD
 
 Each surface teaches a different question. For example, a server handles 5,000 requests/s in the scaling exercise and an API handles 3,000 requests/s in the room model. Compare alternatives within one lab. Cross-lab throughput comparisons would mix assumptions.
 
+## Editor and replay consistency
+
+The editor and replay use the same capacity function in `engine.js`. An API needs primary storage even for reads in this model. A room replay holds external demand at the selected rate. The editor previews a fault immediately. Replay injects it at second 15 so users can compare the baseline. Worker slowdown, API failure and bot traffic end at second 43. Cold Redis entries refill as queries succeed. The slow-primary preset has its own fault identifier. A slow worker consumes up to 1,350 jobs/s, and does not reduce SQL capacity.
+
+The editor uses aggregate estimates. Replay tracks individual requests, cache state and partition assignments, so the observed throughput can differ. A rising backlog marks the system degraded even before requests fail. Static and shrinking backlogs are labeled stalled and draining respectively.
+
 ## Replay contract
 
 `run(config, events, detail)` returns whole-run metrics and optionally one frame per second. The simulator derives arrivals from the configured rate and simulation time. A deterministic hash of the second and request ordinal determines the operation and key. The sample ID joins these same two coordinates.
@@ -71,7 +77,7 @@ For each partition, pending work equals published offset minus acknowledged offs
 
 ## How ANVIL chooses a fix
 
-[The training script](scripts/train.mjs) runs synthetic incidents across eight configurations, four workload multipliers and six intervention times. At each point it tries eligible single actions. It retains a labeled example only when the best action improves the score. Version 0.3.0 ships 151 examples in [examples.js](public/examples.js).
+[The training script](scripts/train.mjs) runs synthetic incidents across eight configurations, four workload multipliers and six intervention times. At each point it tries eligible single actions. It retains a labeled example only when the best action improves the score. Version 0.4.0 ships 151 examples in [examples.js](public/examples.js).
 
 [The runtime mentor](public/advice.js) uses 12 features including rejection share, timeout share, cache misses, cold-key fraction, backlog, resource pressure and worker count. The ranking step uses only the selected frame. Seven nearest examples vote with weight `1 / (0.01 + squared distance)`.
 
@@ -93,7 +99,7 @@ The editor uses a 4 × 4 isometric floor. Physical positions organize the equipm
 
 ## State and reproducibility
 
-Saved rooms and learning progress live in browser storage. A room transfer through session storage copies equipment, load, write percentage and fault. It starts with fresh queues. Preset links encode scenario index, cursor second and timed actions. They omit custom room data and do not pin an engine version. Keep preset order and action IDs stable when updating the model.
+Saved rooms and learning progress live in browser storage. A room transfer through session storage copies equipment, load, write percentage and fault. It starts with fresh queues. Preset links encode scenario index, cursor second, active timeline, sample index, selected tab, chart metric and timed actions. They omit custom room data and do not pin an engine version. Keep preset order and action IDs stable when updating the model.
 
 [Replay tests](tests/replay.mjs) compare both runs before a fork, match sampled IDs, check span durations, reconcile queue offsets and exercise the UI. [Room tests](tests/room.mjs) cover editing and persistence. The remaining tests cover mission scores and scenario recovery.
 

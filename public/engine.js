@@ -30,15 +30,10 @@ export const lessons=[
 export function evaluate(room,lag=0){
  const {slots,load,writes,fault}=room
  const n=Object.fromEntries(Object.keys(parts).map(k=>[k,slots.filter(v=>v===k).length]))
- const online=Math.max(0,n.api-(fault==='down'?1:0))
- const active=n.lb?online:+!!(n.api&&fault!=='down')
- const bots=fault==='bots'&&!n.guard?9000:0
- const hit=n.cache&&fault!=='cold'?.85:0
- const w=writes/100,read=(1-w)*(1-hit),rep=n.replica*1800
- const storage=n.db*(1+n.shard)*2000
+ const {active,bots,storage,compute,rep,drain}=capacity(n,fault)
+ const hit=n.db&&n.cache&&fault!=='cold'?.85:0
+ const w=writes/100,read=(1-w)*(1-hit)
  const sqlCap=storage?Math.floor(Math.min(w?storage/w:Infinity,(storage+rep)/(w+read))+1e-7):0
- const compute=Math.max(0,active*3000-bots)
- const drain=n.queue?Math.min(3,n.worker)*(fault==='slow'?1350:1500):0
  const jobs=n.queue?20000-lag+drain:1200
  const cap=w?Math.floor(jobs/w+1e-7):Infinity
  const served=Math.min(load,compute,sqlCap,cap)
@@ -62,5 +57,28 @@ export function evaluate(room,lag=0){
  else if(n.worker>=3)bottleneck('Partition limit','','Three partitions are busy. Reduce writes or demand. A fourth worker would be idle.')
  else bottleneck('Consumer lag','worker','Jobs are arriving at least as fast as they finish. Add a worker to drain Kafka.')
  }
+ if(add&&(n[add]>=max[add]||!slots.includes('')&&slots.length>=16)){
+  add=''
+  why=slots.length>=16&&!slots.includes('')?'All bays are occupied. Free a bay or reduce traffic.':'Equipment limit reached. Reduce demand or adjust the write mix.'
+ }
  return {n,served,loss:load-served,active,compute,storage,sql,hit,drain,incoming,done,next,bill,cause,add,why,ok:served===load&&next===0}
+}
+
+// Room faults are separate from preset-only events such as a degraded primary.
+export const roomFaults={none:'Steady load',down:'API 1 offline',cold:'Cold Redis',bots:'Bot flood',slow:'Slow workers'}
+export function validRoom(r){
+ return !!r && typeof r.name==='string' && Array.isArray(r.slots) && r.slots.length===16 &&
+  r.slots.every(k=>typeof k==='string'&&(k===''||Object.hasOwn(parts,k))) &&
+  Object.keys(max).every(k=>r.slots.filter(x=>x===k).length<=max[k]) &&
+  Number.isInteger(r.load)&&r.load>=100&&r.load<=12000&&Number.isInteger(r.writes)&&r.writes>=0&&r.writes<=100 &&
+  typeof r.fault==='string'&&Object.hasOwn(roomFaults,r.fault)
+}
+export function capacity(n,fault){
+ const active=Math.max(0,(n.lb?n.api:Math.min(1,n.api))-Number(fault==='down'))
+ const bots=fault==='bots'&&!n.guard?9000:0
+ const storage=n.db?(1+n.shard)*(fault==='primarySlow'?700:2000):0
+ const workers=n.queue?Math.min(3,n.worker):0
+ const perWorker=fault==='slow'?1350:1500
+ return {active,bots,storage,workers,perWorker,drain:workers*perWorker,
+  compute:Math.max(0,active*3000-bots),rep:storage?n.replica*1800:0}
 }

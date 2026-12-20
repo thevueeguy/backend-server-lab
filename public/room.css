@@ -31,3 +31,5 @@ dialog{width:min(680px,94%);max-height:90dvh;background:#152434;color:white;padd
 #replay{color:var(--mint);white-space:nowrap}
 @media(max-width:1040px){header{flex-wrap:wrap}}
 @media(max-width:560px){nav{width:100%;order:3;justify-content:space-between}}
+#draft{font-size:12px;color:var(--muted)}
+#name{overflow-wrap:anywhere}

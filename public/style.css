@@ -209,3 +209,11 @@ body.systems>header,body.systems>main,.playing #systems{display:none}
 @media(max-width:820px){header,.labbar{flex-wrap:wrap;height:auto;padding:8px}.roomLink{font-size:13px;padding:0 8px}}
 @media(max-width:1050px){body:not(.playing) header,.labbar{flex-wrap:wrap;height:auto;gap:7px;padding:8px}}
 @media(max-width:580px){#lab .labbar .roomLink{font-size:12px;min-height:34px;padding:0 5px}#lab .labbar{height:auto;flex-wrap:wrap}}
+#drill{margin:16px;padding:18px;background:linear-gradient(135deg,#183044,#102032);color:#f6fbff;border-radius:14px}
+#drill small{font:600 11px monospace;letter-spacing:.08em;color:#8df2ca}
+#drill h1{font-size:21px;letter-spacing:-.6px;line-height:1.2;margin:9px 0}
+#drill p{font:14px/1.5 system-ui;color:#cbdce6;margin:8px 0 14px}
+#drill button{color:#0d2825;background:#8df2ca;border:0;width:100%;justify-content:center;min-height:44px}
+#drill a:not([hidden]){display:block;font:600 14px/1.5 system-ui;color:#8df2ca;margin-top:14px}
+.playing #drill{display:none}
+#soundPanel .line{margin-top:10px}

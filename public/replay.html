@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Architect · Incident replay</title><link rel="stylesheet" href="replay.css"></head>
+<meta name="description" content="Rewind a backend incident, change one decision and compare request traces across two timelines."><title>Architect · Incident replay</title><link rel="stylesheet" href="replay.css"></head>
 <body>
 <header><a href="./" class="brand"><svg width="32" height="30" viewBox="0 0 36 33" fill="currentColor"><path d="M0 29 15 3l3 5-12 21zm10 0L23 6l13 23H21l-3-5h9l-4-7-7 12z"/></svg>Architect</a>
 <nav><a href="./#systems">Incidents</a><a href="room.html">Build a room</a><strong>Time machine</strong></nav><button id="sound">Enable sound</button></header>
 <main><div id="audioInfo"></div>
 <div class="top"><div><small>INCIDENT REPLAY &nbsp; / &nbsp; 60 SEC</small><h1 id="title"></h1></div>
 <select id="scenario" aria-label="Scenario"></select><button id="share">Copy replay link</button><button id="reset">Reset</button></div>
+<div class="brief"><div><small id="briefLabel">INCIDENT BRIEF</small><p id="brief"></p></div><button id="jump">Find first failure</button></div>
 <div class="grid">
 <section class="board">
 <div class="bar"><div id="switch"><button id="a">A &nbsp; Original</button><button id="b">B &nbsp; Alternate</button></div><span id="status"></span></div>
@@ -14,14 +15,14 @@
 <div class="bar legend"><span>● &nbsp; Select a packet to trace it</span><span id="live"></span></div>
 <div class="timeline">
 <div class="bar"><button id="play">▶ &nbsp; Play</button><output id="time"></output><button id="before">↶ Before incident</button><select id="metric" aria-label="Chart metric"><option value="fail">Failures / s</option><option value="lag">Kafka lag</option><option value="p99">p99 · ms</option></select></div>
-<div class="chart"><svg id="plot" preserveAspectRatio="none" viewBox="0 0 600 74"></svg><input id="seek" type="range" min="0" max="59" value="18" aria-label="Replay second"></div>
-<div class="bar ticks"><span>00s</span><span>15s · onset</span><span>30s</span><span>45s</span><span>59s</span></div>
+<div id="scaleLabels" class="bar"></div><div class="chart"><svg id="plot" preserveAspectRatio="none" viewBox="0 0 600 74"></svg><input id="seek" type="range" min="0" max="59" value="18" aria-label="Replay second"></div>
+<div class="bar ticks"><span>00s</span><span id="onset">15s · onset</span><span>30s</span><span>45s</span><span>59s</span></div>
 <div class="bar change"><select id="action" aria-label="Architecture change"></select><button class="primary" id="apply">Fork here</button><button id="undo">Undo</button></div>
 <div id="hint"></div><div id="events"></div>
 </div>
 </section>
 <aside>
-<section class="details"><div class="bar tabs"><button id="trace">Trace</button><button id="redis">Redis</button><button id="kafka">Kafka</button></div><div id="inspect"></div></section>
+<section class="details"><div class="bar tabs"><button id="trace">Trace</button><button id="redis">Redis</button><button id="kafka">Kafka</button></div><div id="inspect"></div><div id="pair" hidden></div></section>
 <section class="mentor">
 <div class="bar"><strong>✧ &nbsp;ANVIL</strong><small>LOCAL ML</small></div>
 <p id="why"></p><div id="advice" aria-live="polite"></div>

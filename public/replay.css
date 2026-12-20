@@ -54,3 +54,21 @@ aside{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media(max-width:960px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}.node{font-size:15px}.node img{height:92px}}
 @media(max-width:680px){header,.top,.bar{flex-wrap:wrap;gap:7px}header{justify-content:space-between}nav{order:3;width:100%;justify-content:space-between;margin:0}main{margin:13px auto}.top>div{width:100%}#scenario{flex:1}aside{display:flex}.node{font-size:11px}.node img{height:60px}.node span{font-size:10px}#map{min-height:253px}#switch button,button,select{padding:8px;font-size:13px}.board>.bar,.timeline,.compare{padding:10px}#metric{margin:0}#action{flex-basis:100%}.result{grid-template-columns:repeat(3,1fr);font-size:13px;row-gap:12px}.ticks{font-size:10px}#status{font-size:10px}.legend{font-size:11px}.change button{flex:1}}
 @media(max-width:500px){#scenario{flex-basis:100%}.top{justify-content:space-between}.node{width:17%}.node img{height:52px}}
+.brief{display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(110deg,#14273a,#111d29);padding:13px 18px;margin-bottom:14px;border:1px solid #344d65;border-radius:13px}
+.brief p{margin-top:4px;color:#e3edf6;font-size:15px}
+.brief button{flex-shrink:0}
+#scaleLabels{margin:12px 0 0;font:12px ui-monospace,monospace;color:var(--sub)}
+#pair{border-top:1px solid var(--line);padding:14px 18px;background:#0d1925}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}
+.split>div{padding:10px;border:1px solid var(--line);border-radius:9px;background:#132333;overflow-wrap:anywhere}
+.split strong{display:block;font-size:19px;letter-spacing:-.5px;margin:5px 0}
+.split span{font-size:12px;line-height:1.45;color:#c4d4e1}
+.amber{color:#ffc578}
+.mentor{border-color:#52466d;background:linear-gradient(135deg,#28213b,#101d2b 90%)}
+.mentor strong,.mentor small{color:#cfbbff}
+#suggest{background:#31294a;border-color:#77649f;color:#e5d9ff}
+.node.absent{opacity:.72}
+.node.absent img{filter:grayscale(1);opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#status{text-align:right}
+@media(max-width:680px){.brief{align-items:stretch;flex-direction:column;gap:10px}.brief p{font-size:14px}#switch button,.tabs button,button,select{min-height:44px}.bar.ticks{gap:2px}#scaleLabels{font-size:11px}.node{padding:0}.node b{font-size:10px}.node span{font-size:9px}#inspect{padding:12px}}

@@ -4,6 +4,12 @@ Build a server room, trigger an incident, then rewind and test a different desig
 
 [Launch the lab](https://architect-incident-lab.vercel.app/) · [Try a replay](https://architect-incident-lab.vercel.app/replay.html?case=0&at=18&plan=11-warm) · [Read the design](DESIGN.md)
 
+## First run
+
+Open [Server lab](https://architect-incident-lab.vercel.app/) and choose **Start traffic drill**. Keep 12,400 requests per second online with the fewest servers. The drill resets the free-play cluster. Each server handles 5,000 requests per second in this exercise.
+
+The room editor saves your latest sandbox layout and workload locally. Reloading starts with empty queues. Lessons preserve the sandbox. Use **Rooms → Resume sandbox** to return from a lesson, or **Save room** to keep a named copy.
+
 ## Try a cache stampede in 60 seconds
 
 1. Open the [Time machine](https://architect-incident-lab.vercel.app/replay.html) and select **Cache stampede**. At second 18, request `18-0` misses Redis and times out at PostgreSQL.
@@ -11,7 +17,7 @@ Build a server room, trigger an incident, then rewind and test a different desig
 3. Click **Before incident** to rewind to second 11. Select **Stagger Redis refresh** and click **Fork here**.
 4. Scrub to second 18. Switch between **A Original** and **B Alternate** and inspect the same request. Compare the full run below the timeline.
 
-Both simulations receive 312,101 requests over 60 seconds. These are reproducible outputs from the v0.3.0 teaching model.
+Both simulations receive 312,101 requests over 60 seconds. These are reproducible outputs from the v0.4.0 teaching model.
 
 | Metric | Original | Staggered refresh |
 | --- | ---: | ---: |
@@ -32,7 +38,7 @@ Both simulations receive 312,101 requests over 60 seconds. These are reproducibl
 | [Backend lab](https://architect-incident-lab.vercel.app/room.html) | Build a 16-bay room or follow eight guided patterns. | Read/write mix, routing and queue capacity |
 | [Time machine](https://architect-incident-lab.vercel.app/replay.html) | Trace packets, fork a run and ask ANVIL to test a fix. | Changes in loss, tail latency, lag and cost |
 
-Choose **Replay room** in the backend lab to simulate your equipment and workload from a fresh start. Preset replays support shareable links. Custom room data stays in the browser.
+Choose **Replay room** in the backend lab to simulate your equipment and workload from a fresh start. After a fork, the inspector compares both runs at the same second. Preset links preserve the branch, selected trace, inspector tab and chart metric. Custom room data stays in the browser.
 
 ## Run locally
 

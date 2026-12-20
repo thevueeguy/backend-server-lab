@@ -25,4 +25,13 @@ for(const [i,spec] of catalog.entries())for(const mode of ['optimal','four','one
  $('scrub').value=22;$('scrub').oninput();assert.match($('inspect').textContent,/22s/)
  document.querySelector('.choices button').click()
 }
+$('reset').click()
+$('practice').click()
+assert.equal(+$('load').value,12400)
+assert.match($('objective').textContent,/2,400 requests/)
+$('add').click()
+assert.equal($('continue').hidden,false)
+$('practice').click()
+assert.equal(+$('load').value,6400)
+console.log('Guided capacity drill passed')
 process.exit()

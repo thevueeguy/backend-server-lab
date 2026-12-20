@@ -1,11 +1,24 @@
-import {parts,max,lessons,blueprints,evaluate} from './engine.js'
+import {parts,max,lessons,blueprints,evaluate,validRoom} from './engine.js'
 import * as audio from './audio.js'
 const $=k=>document.getElementById(k),fmt=n=>n.toLocaleString('en-US')
 const order=[9,6,1,10,5,14,4,11,2,13,8,7,0,15,3,12]
 const xy=i=>[500+(i%4-(i>>2))*118,295+(i%4+(i>>2)-3)*64]
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('architect-room-'+k))??d}catch{return d}}
 const write=(k,v)=>{try{localStorage.setItem('architect-room-'+k,JSON.stringify(v));return true}catch{return false}}
-const progress=new Set(read('lessons',[]))
+function list(k){
+ const items=read(k,[])
+ return Array.isArray(items)?items:[]
+}
+const progress=new Set(list('lessons').filter(i=>Number.isInteger(i)&&lessons[i]))
+let lastDraft=''
+function autosave(){
+ if(lesson>=0){lastDraft='';$('draft').textContent='Practice · sandbox preserved';return}
+ const data=JSON.stringify(room)
+ if(data!==lastDraft){
+  lastDraft=data
+  $('draft').textContent=write('draft',room)?'Autosaved on this device':'Storage unavailable · temporary room'
+ }
+}
 let room,lag=0,history=[],lesson=-1,focus='api',selected=-1,paused=false,speed=1,stable=0,cleared=false,drag=null,prior='',pending=-1
 const modal=$('modal')
 function notice(s){$('note').textContent=s}
@@ -76,6 +89,7 @@ function draw(){
 function move(i,j){if(!room.slots[i]||room.slots[j])return
  remember();const k=room.slots[i];room.slots[j]=k;room.slots[i]='';pending=-1;inspect(k,j);draw();audio.motion(true);notice('Moved to bay '+(j+1)+'. Connections updated.')}
 function refresh(){
+ autosave()
  const m=evaluate(room,lag)
  $('progress').textContent=progress.size+'/'+lessons.length
  $('pause').textContent=paused?'Resume':'Pause';$('undo').disabled=!history.length
@@ -174,16 +188,20 @@ $('save').onclick=()=>{
  dialog('Save on this device','<form><label>Room name<input required maxlength="40" id="roomName"></label><p>Save your layout and workload as a new sandbox. Pending jobs and lesson progress are separate.</p><button class="primary">Save design</button></form>')
  $('roomName').value=room.name;$('roomName').select()
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();const name=$('roomName').value.trim();if(!name)return
- const rooms=read('rooms',[]);rooms.push({...room,name});notice(write('rooms',rooms)?'Saved to Rooms.':'Storage unavailable.');modal.close()}
+ const rooms=list('rooms');rooms.push({...room,name});notice(write('rooms',rooms)?'Saved to Rooms.':'Storage unavailable.');modal.close()}
 }
 $('open').onclick=()=>{
  dialog('Choose a room','<p>Opening a room replaces the current layout and clears pending jobs.</p><div id="choices"></div>')
- for(const data of [...blueprints.map(layout),...read('rooms',[])]){
- const b=document.createElement('button');b.textContent=data.name+' · '+fmt(data.load)+'/s';b.onclick=()=>reset(data);$('choices').append(b)
+ const saved=read('draft',null)
+ const resume=lesson>=0&&validRoom(saved)?[saved]:[]
+ for(const data of [...blueprints.map(layout),...list('rooms').filter(validRoom),...resume]){
+ const b=document.createElement('button');b.textContent=(resume.includes(data)?'Resume sandbox · ':'')+data.name+' · '+fmt(data.load)+'/s';b.onclick=()=>reset(data);$('choices').append(b)
  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&audio.enabled)$('sound').click()})
-reset(layout(blueprints[0]))
+const draft=read('draft',null)
+reset(validRoom(draft)?draft:layout(blueprints[0]))
+if(validRoom(draft))notice('Restored your layout and workload. Queue starts empty.')
 setInterval(()=>{
  if(paused||modal.open||document.hidden)return
  for(let t=0;t<speed;t++){

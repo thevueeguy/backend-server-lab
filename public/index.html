@@ -23,8 +23,14 @@
 <div id="notice" role="status"><span id="caption"></span><button id="ack" hidden>Silence alarm</button></div></div>
 <div class="area"><div class="line"><h3>Servers</h3><small>5k req/s each</small></div><div id="list"></div>
 <div class="actions"><button id="fail"><i data-i="power"></i><span>Take offline</span></button><button id="remove"><i data-i="trash"></i>Remove</button></div></div>
-<div class="area"><div class="line"><h3>Sound mixer</h3><span class="push"></span><button id="test">Test audio</button></div><div id="mixer"></div>
-<small id="audioInfo">Enable sound to hear the simulation.</small></div>
+<section id="drill" aria-labelledby="goal">
+<small>FIRST INCIDENT &nbsp; / &nbsp; CAPACITY</small>
+<h1 id="goal">Can checkout handle a rush?</h1>
+<p id="objective" aria-live="polite">Serve 12,400 requests/s with zero drops using the fewest online servers. Start with a fresh two-server cluster.</p>
+<button id="practice">Start traffic drill</button><a id="continue" hidden href="replay.html">Next · Investigate a cache outage →</a>
+</section>
+<details id="soundPanel"><summary>Sound mixer</summary><div class="line"><span class="push"></span><button id="test">Test audio</button></div><div id="mixer"></div>
+<small id="audioInfo">Enable sound to hear the simulation.</small></details>
 <details><summary>Event history & model</summary><div id="events"></div><p>Simulated checkout cluster. Each online server handles up to 5,000 requests/s. Traffic above total capacity is dropped. Latency is an illustrative curve based on utilization. The gateway, cache and database are visual endpoints. Warning at 80%, critical at 95%. Alarms repeat every 8 seconds until acknowledged or resolved.</p></details>
 </aside></main>
 <script type="module" src="app.js"></script></body></html>
