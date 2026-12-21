@@ -1,10 +1,10 @@
 {
   "name": "architect-incident-lab",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "train": "node scripts/train.mjs","test": "cd public && node ../tests/replay.mjs && node ../tests/continuity.mjs && node ../tests/room.mjs && node ../tests/solutions.mjs && node ../tests/labcheck.mjs && node ../tests/verify.mjs",
+    "train": "node scripts/train.mjs","test": "cd public && node ../tests/academy.mjs && node ../tests/replay.mjs && node ../tests/continuity.mjs && node ../tests/room.mjs && node ../tests/solutions.mjs && node ../tests/labcheck.mjs && node ../tests/verify.mjs",
     "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory public"
   },
   "devDependencies": {

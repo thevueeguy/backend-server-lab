@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {JSDOM} from 'jsdom'
-const {window}=new JSDOM(fs.readFileSync('index.html','utf8'))
+const {window}=new JSDOM(fs.readFileSync('server.html','utf8'))
 global.window=window;global.document=window.document
 window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
 window.HTMLDialogElement.prototype.close=function(){this.open=false}

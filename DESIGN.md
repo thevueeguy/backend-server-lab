@@ -106,3 +106,15 @@ Saved rooms and learning progress live in browser storage. A room transfer throu
 ## Scope limits
 
 This is a discrete teaching model. Service capacities reset every second. Scaling and repartitioning are immediate. Cache keys, latency curves and retry behavior are simplified. The simulator does not model network jitter, replication consistency, hardware startup time or exactly-once processing. Validate real designs with measured workloads and production-specific constraints.
+
+## Learning platform · v0.5
+
+The homepage and path use academy.js. The new server room and all 15 lessons share studio.js and the same pure one-second model in plant.js. The older 3D scaling lab now lives at server.html. The 16-bay editor, pipeline drills and replay retain their own assumptions.
+
+The lesson catalog in course.js supplies initial equipment, workload, events, design predicates, checkpoint answers and explanations. Guided and test modes use the same grading. Five consecutive healthy observations must satisfy the design predicate. A configuration change resets that streak. A wrong answer leaves the checkpoint open. Progress and the open room have separate browser storage keys.
+
+One virtual CPU serves 1,500 requests/s. An upstream filter and application controls act on synthetic counts only. Customer throughput and required defensive controls are graded separately. The protections are intentionally idealized. No traffic generator or cloud connection is involved.
+
+Kafka lag is the sum of per-partition produced offsets minus committed offsets. Worker budgets are shared across assigned partitions. Backlog carries across configuration changes within a run. A rollout can overwrite the batch setting. Existing queued jobs prevent partition removal. Scaling and recovery are instantaneous except for draining accumulated work. The model omits real broker replication, delivery failures and network latency.
+
+The academy suite exercises the homepage demonstration, all chapters through the DOM, checkpoints, incident injection, queue removal protection, and 800 workload transitions.

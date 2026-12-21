@@ -1,36 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Architect · Server &amp; Systems Labs</title><meta name="description" content="Practice scaling a checkout service, diagnosing Redis and Kafka failures, and restoring service in interactive incident simulations.">
-<link rel="stylesheet" href="style.css">
-<body>
-<header><div class="brand"><svg width="36" height="33" viewBox="0 0 36 33" fill="currentColor"><path d="M0 29 15 3l3 5-12 21zm10 0L23 6l13 23H21l-3-5h9l-4-7-7 12z"/></svg>Architect</div><a class="roomLink" href="replay.html">Time machine</a><a class="roomLink" href="room.html">Build a room</a><div class="push"></div><button id="systems" class="primary">Systems lab</button><button id="missions"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><circle cx="10" cy="10" r="1"/></svg><span>Missions</span></button><button id="reset" title="Reset simulation" aria-label="Reset simulation"><i data-i="reset"></i></button><button id="sound" class="primary"><i data-i="speaker"></i><span>Enable sound</span></button></header>
-<section id="hud" hidden>
-<div class="clock"><b id="time"></b></div><div class="objective"><small id="missionName"></small><strong id="dispatch" role="status"></strong></div>
-<div class="wave"><small>Demand forecast · Dashed line = capacity</small><svg viewBox="0 0 240 36" preserveAspectRatio="none"><path id="forecast"/><path id="capacity"/><path id="cursor"/></svg></div>
-<div><small>Served</small><b id="success"></b></div><div><small>Credits</small><b id="credits"></b></div>
-</section>
-<dialog id="panel" aria-labelledby="heading"><div id="content"></div></dialog>
-<section id="lab" hidden></section><main><section class="left">
-<div class="viewport" id="view"><div id="scene"></div><div id="labels"></div><div id="broadcast" hidden><b>▂▆▃▇▂</b><span></span></div>
-<div class="tools"><div class="traffic"><label for="load">Traffic</label><input type="range" id="load" min="0" max="20000" step="100" value="6400"><output id="rate">6,400 req/s</output></div><button id="spike"><i data-i="bolt"></i><span>Traffic spike</span></button></div>
-<div class="foot"><div class="cam"><button id="minus" aria-label="Zoom out">−</button><button id="home" title="Reset camera" aria-label="Reset camera"><i data-i="fit"></i></button><button id="plus" aria-label="Zoom in">+</button></div><span id="hint">Drag to orbit · Select a server</span><button id="add" class="primary"><i data-i="add"></i>Add server</button></div>
-</div>
-<div class="strip"><i data-i="activity"></i><strong>Live telemetry</strong><span class="push"></span><small>Last 60 seconds</small></div>
-<div id="metrics"></div>
-</section>
-<aside>
-<div class="area"><div class="line"><h2>API cluster</h2><span id="status">Healthy</span></div>
-<div class="util"><b id="cpu">64%</b><div><span>Server load</span><small id="count">2 of 2 online</small></div></div>
-<div id="meter"></div>
-<div id="notice" role="status"><span id="caption"></span><button id="ack" hidden>Silence alarm</button></div></div>
-<div class="area"><div class="line"><h3>Servers</h3><small>5k req/s each</small></div><div id="list"></div>
-<div class="actions"><button id="fail"><i data-i="power"></i><span>Take offline</span></button><button id="remove"><i data-i="trash"></i>Remove</button></div></div>
-<section id="drill" aria-labelledby="goal">
-<small>FIRST INCIDENT &nbsp; / &nbsp; CAPACITY</small>
-<h1 id="goal">Can checkout handle a rush?</h1>
-<p id="objective" aria-live="polite">Serve 12,400 requests/s with zero drops using the fewest online servers. Start with a fresh two-server cluster.</p>
-<button id="practice">Start traffic drill</button><a id="continue" hidden href="replay.html">Next · Investigate a cache outage →</a>
-</section>
-<details id="soundPanel"><summary>Sound mixer</summary><div class="line"><span class="push"></span><button id="test">Test audio</button></div><div id="mixer"></div>
-<small id="audioInfo">Enable sound to hear the simulation.</small></details>
-<details><summary>Event history & model</summary><div id="events"></div><p>Simulated checkout cluster. Each online server handles up to 5,000 requests/s. Traffic above total capacity is dropped. Latency is an illustrative curve based on utilization. The gateway, cache and database are visual endpoints. Warning at 80%, critical at 95%. Alarms repeat every 8 seconds until acknowledged or resolved.</p></details>
-</aside></main>
-<script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn system design by building · Architect</title><meta name="description" content="Learn system design for free. Build virtual infrastructure, handle incidents and practice with Redis, EC2, PostgreSQL and Kafka in 15 hands-on chapters.">
+<link rel="stylesheet" href="academy.css"></head>
+<body class="index"><header id="head"></header><main id="main"></main>
+<noscript>Enable JavaScript to use the local simulator.</noscript><script type="module" src="academy.js"></script></body></html>

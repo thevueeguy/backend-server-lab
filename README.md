@@ -4,9 +4,21 @@ Build a server room, trigger an incident, then rewind and test a different desig
 
 [Launch the lab](https://architect-incident-lab.vercel.app/) · [Try a replay](https://architect-incident-lab.vercel.app/replay.html?case=0&at=18&plan=11-warm) · [Read the design](DESIGN.md)
 
-## First run
+## Learn system design for free
 
-Open [Server lab](https://architect-incident-lab.vercel.app/) and choose **Start traffic drill**. Keep 12,400 requests per second online with the fewest servers. The drill resets the free-play cluster. Each server handles 5,000 requests per second in this exercise.
+Start the [15-chapter path](https://architect-incident-lab.vercel.app/path.html) or enter the [server room](https://architect-incident-lab.vercel.app/studio.html). No account, credentials or cloud services are required.
+
+1. Study the short brief and select a machine to see its controls. Dimmed equipment can be installed.
+2. Run the test. At second five, the chapter activates its workload check and any incident. Change the system while it runs. Hold a healthy design for five seconds within the 60-second window.
+3. Explain the result in a checkpoint to save completion in local storage. Test mode hides the hints. The final exam adds a cost constraint.
+
+For a quick demonstration, open [chapter 10](https://architect-incident-lab.vercel.app/studio.html?chapter=10). Start the test and wait for the rollout. Inspect consumer batch size, compare production and processing rates, then restore processing capacity. In the open server room, mix simulated incidents and run a 60-second assessment. The room saves configuration and workload separately from chapter progress. Queues reset between tests.
+
+The nine incident types in this room are local counter changes. Security results measure the presence of selected learning controls. They do not assess the safety of a deployed system.
+
+## Additional practice
+
+Open [Server lab](https://architect-incident-lab.vercel.app/server.html) and choose **Start traffic drill**. Keep 12,400 requests per second online with the fewest servers. The drill resets the free-play cluster. Each server handles 5,000 requests per second in this exercise.
 
 The room editor saves your latest sandbox layout and workload locally. Reloading starts with empty queues. Lessons preserve the sandbox. Use **Rooms → Resume sandbox** to return from a lesson, or **Save room** to keep a named copy.
 
@@ -33,8 +45,8 @@ Both simulations receive 312,101 requests over 60 seconds. These are reproducibl
 
 | Lab | What you control | What to watch |
 | --- | --- | --- |
-| [Server lab](https://architect-incident-lab.vercel.app/) | Add and remove servers in a 3D room. Try three timed missions. | Utilization, latency and budget |
-| [Systems lab](https://architect-incident-lab.vercel.app/#systems) | Diagnose 17 incidents or configure a custom scenario. | Downstream pressure, recovery and backlog |
+| [Server lab](https://architect-incident-lab.vercel.app/server.html) | Add and remove servers in a 3D room. Try three timed missions. | Utilization, latency and budget |
+| [Systems lab](https://architect-incident-lab.vercel.app/server.html#systems) | Diagnose 17 incidents or configure a custom scenario. | Downstream pressure, recovery and backlog |
 | [Backend lab](https://architect-incident-lab.vercel.app/room.html) | Build a 16-bay room or follow eight guided patterns. | Read/write mix, routing and queue capacity |
 | [Time machine](https://architect-incident-lab.vercel.app/replay.html) | Trace packets, fork a run and ask ANVIL to test a fix. | Changes in loss, tail latency, lag and cost |
 
