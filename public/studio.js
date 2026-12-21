@@ -1,3 +1,5 @@
+import {assessment,enablePrint} from './assessment.js'
+import {mountDeck} from './deck.js'
 import {catalog,incidents,defaults,limits,settings,tick,blank,cost} from './plant.js'
 import {course,groups,groupOf,complete,progress,primers} from './course.js'
 import {header,$,num,fmt} from './shared.js'
@@ -32,16 +34,17 @@ function draft(){
 }
 const saved=lesson?null:draft()
 let config={...(lesson?.config||saved?.config||starter)},load=lesson?.load??saved?.load??2400,writes=lesson?.writes??saved?.writes??25
-let peakLoss=0,startCost=0
+let startCost=0
+let samples=[],events=[],lastPaper=""
 let priorBatch=null,series=[]
-let selected=lesson?.part||'api',faults=[],state=blank(),running=!lesson,testing=false,time=0,hold=0,failed=0,peak=0,last='',log=[],attempted=false
+let selected=lesson?.part||'api',faults=[],state=blank(),running=!lesson,testing=false,time=0,hold=0,failed=0,last='',log=[],attempted=false
 header(2)
 $('extra').innerHTML='<button id="sound">Enable sound</button>'
 $('main').innerHTML=`
 <div class="line title"><div><small>${lesson?'CHAPTER '+num(index)+' / 15 &nbsp; · &nbsp; '+groups[groupOf(index)].toUpperCase():'SANDBOX &nbsp; / &nbsp; SIMULATED TRAFFIC'}</small>
 <h1>${lesson?.title||'Server room'}</h1></div><div class="buttons">
 ${lesson?'<a href="studio.html?chapter='+(index+1)+(exam?'':'&mode=test')+'">'+(index===14?'Restart exam':exam?'Guided mode':'Test yourself')+'</a>':'<a href="room.html">16-bay editor ↗</a>'}
-<button id="reset">Reset</button><button class="primary" id="run"></button></div></div>
+<button id="lastReport" hidden>Last report</button><button id="reset">Reset</button><button class="primary" id="run"></button></div></div>
 <ol class="phases" aria-label="Session progress"><li>01 Design</li><li>02 Observe</li><li>03 Stabilize</li><li>04 Review</li></ol>
 <div class="layout">
 <aside class="panel brief">
@@ -71,6 +74,7 @@ ${exam?'':'<details><summary>Need a hint?</summary><p>'+lesson.hint+'</p></detai
 </div><div id="audioInfo"></div>
 <dialog id="report" aria-labelledby="reportTitle"></dialog>`
 function record(message){
+ if(testing)events.push([time,message])
  log.unshift([time,message]);log=log.slice(0,6)
  $('log').replaceChildren(...log.map(([at,msg])=>{
   const li=document.createElement('li');li.textContent=at+'s · '+msg;return li
@@ -169,6 +173,7 @@ function render(m=tick(config,load,writes,faults,state)){
  $('pause').textContent=running?'Pause':'Resume'
  $('pause').disabled=!!lesson&&!testing
  $('run').textContent=lesson?(testing?'Restart test':attempted?'Retest':'Run test'):'Run 60s test'
+ $('lastReport').disabled=testing
  $('run').disabled=!lesson&&testing
  ;[m.served,m.lost,currentLag,cost(config)].forEach((v,i)=>$('v'+i).textContent=fmt(v))
  $('v1').className=m.lost?'bad':''
@@ -216,12 +221,13 @@ function inject(ids){
  render()
 }
 function begin(){
- series=[];chart();state=blank();log=[];time=hold=failed=peak=0;faults=lesson?[]:faults
- peakLoss=0;startCost=cost(config)
+ series=[];chart();state=blank();log=[];time=hold=failed=0;faults=lesson?[]:faults
+ samples=[];events=[];startCost=cost(config)
  testing=running=attempted=true
  if(!lesson){
   for(const b of document.querySelectorAll('.brief button,.brief input'))b.disabled=true
   if(!faults.length)record('Steady load test.')
+  for(const key of faults)record(incidents[key][0])
  }
  record('Test started. Counters reset.')
  render()
@@ -234,21 +240,35 @@ function advance(){
  series.push({served:m.served,lost:m.lost,t:time})
  if(series.length>30)series.shift()
  chart()
- peakLoss=Math.max(peakLoss,m.lost);state=m;failed+=m.lost;peak=Math.max(peak,m.lag)
+ if(testing)samples.push({...m,t:time})
+ state=m;failed+=m.lost
  if(last!==m.health)record(m.health+' · '+(exam?'Check telemetry.':m.reason))
  if(testing&&(!lesson||time>=5))hold=m.ok&&(!lesson||lesson.check(config,m,cost(config)))?hold+1:0
  render(m)
  if(testing&&((lesson&&hold>=5)||time>=60))report()
+}
+function writeReport(modal){
+ modal.innerHTML='<div class="reportBar"><strong>Run review</strong><button id="printReport">Print / Save PDF</button><button id="dismiss">Close</button></div>'+lastPaper+'<div id="outcome"></div>'
+ $('printReport').onclick=()=>window.print()
+}
+$('lastReport').onclick=()=>{
+ const modal=$('report')
+ if(running)$('pause').click()
+ writeReport(modal)
+ modal.onclose=()=>{}
+ $('dismiss').onclick=()=>modal.close()
+ modal.showModal()
+ modal.scrollTop=0
 }
 function report(){
  testing=running=false
  if(audio.enabled)audio.airflow(0,0)
  const modal=$('report'),passed=hold>=5
  if(lesson&&!passed){faults=[];priorBatch=null}
- const summary='<small>'+time+'s · SIMULATION REPORT</small><h2 id="reportTitle">'+(passed?'System stabilized':'Test finished')+'</h2><p>'+fmt(failed)+' total failed requests · '+fmt(peak)+' peak queue · '+cost(config)+' credits/h</p>'
  phase(3)
- const evidence='<div class="evidence"><span></span><small>PEAK</small><small>FINISH</small><span>Lost /s</span><b>'+fmt(peakLoss)+'</b><b>'+fmt(state.lost)+'</b><span>Queued jobs</span><b>'+fmt(peak)+'</b><b>'+fmt(state.lag)+'</b></div>'
- modal.innerHTML=summary+evidence+'<p>Cost from start to finish &nbsp; '+startCost+' → '+cost(config)+' credits/h</p><div id="outcome"></div><button id="dismiss">Return to room</button>'
+ lastPaper=assessment({title:lesson?.title||'Server room load test',scope:lesson?'CHAPTER '+num(index):'SANDBOX',samples,events,passed,startCost,endCost:cost(config),hold,goal:lesson?.goal||'Finish a 60-second run with five consecutive healthy seconds.'})
+ $('lastReport').hidden=false
+ writeReport(modal)
  $('dismiss').onclick=()=>modal.close()
  const out=$('outcome')
  if(lesson&&passed){
@@ -257,6 +277,7 @@ function report(){
    if(e.target.dataset.answer===undefined)return
    if(+e.target.dataset.answer!==lesson.correct){$('answer').textContent='Try again. '+lesson.why;return}
    $('dismiss').textContent='Return to room'
+   modal.querySelector('.reportBar button').remove()
    const stored=complete(index)
    out.innerHTML='<small>CHAPTER COMPLETE</small><p>'+lesson.why+'</p><p>'+(stored?progress().size+' of 15 complete on this device.':'Storage unavailable. Progress is temporary.')+'</p><div class="buttons"><a href="path.html">Learning path</a><a class="primary" href="'+(index<14?'studio.html?chapter='+(index+2):'studio.html')+'">'+(index<14?'Next chapter →':'Enter server room →')+'</a></div>'
   }
@@ -264,14 +285,20 @@ function report(){
   out.innerHTML='<p>'+(passed?'The last five seconds were healthy. Review total losses before deciding whether this design is acceptable.':'The system needs five healthy seconds and must meet all design criteria.')+'</p><p>'+(lesson?lesson.hint:state.reason)+'</p><button class="primary" id="retry">Back to design</button>'
   $('retry').onclick=()=>modal.close()
  }
- $('dismiss').hidden=!(lesson&&passed)
- $('dismiss').textContent='Leave checkpoint without credit'
+ if(lesson&&passed){
+  $('dismiss').textContent='Exit without credit'
+  const jump=document.createElement('button')
+  jump.textContent='Checkpoint ↓'
+  jump.onclick=()=>{out.scrollIntoView({block:'start'});out.querySelector('button,a')?.focus({preventScroll:true})}
+  $('printReport').before(jump)
+ }
  modal.onclose=()=>{
   if(lesson){state=blank();faults=[];priorBatch=null;hold=0}
   if(!lesson)for(const b of document.querySelectorAll('.brief button,.brief input'))b.disabled=false
   running=!lesson;render()
  }
  modal.showModal()
+ modal.scrollTop=0
 }
 $('run').onclick=begin
 $('pause').onclick=()=>{running=!running;if(!running&&audio.enabled)audio.airflow(0,0);render()}
@@ -311,3 +338,5 @@ document.addEventListener('visibilitychange',()=>{
 })
 inspect(selected);record(lesson?'Ready. Run the test to begin.':'Sandbox online.');render();save()
 setInterval(advance,1000)
+enablePrint()
+mountDeck(document.querySelector('.diagram'))

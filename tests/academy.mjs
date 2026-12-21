@@ -26,6 +26,14 @@ assert.equal($('served').textContent,'1,500');assert.equal($('cost').textContent
 $('toggle').click();assert.equal($('lost').textContent,'0')
 assert.equal($('served').textContent,'2,400');assert.equal($('cost').textContent,'12')
 $('toggle').click();assert.equal($('lost').textContent,'900')
+click('#example')
+assert.match($('report').textContent,/Peak 2,220 at 6s/)
+assert.equal(document.querySelectorAll('.paper figure').length,2)
+window.dispatchEvent(new window.Event('beforeprint'))
+assert(document.querySelector('body > .paper'))
+window.dispatchEvent(new window.Event('afterprint'))
+assert(!document.querySelector('body > .paper'))
+click('#dismiss')
 await open('path')
 assert.equal(document.querySelectorAll('.lesson').length,15)
 const solutions=[
@@ -69,6 +77,11 @@ click('#run')
 for(let j=0;j<60;j++)step()
 assert($('report').open)
 assert.doesNotMatch($('report').textContent,/stabilized/)
+assert.match($("report").textContent,/60s/)
+const paper=document.querySelector(".paper").outerHTML
+click("#retry");click("#lastReport")
+assert.equal(document.querySelector(".paper").outerHTML,paper)
+click("#dismiss")
 const config={...defaults,kafka:1,worker:3,api:3,lb:1,shards:3}
 let state=blank()
 for(let i=0;i<800;i++){
