@@ -146,3 +146,7 @@ body.viewing #head,body.viewing main>*:not(.layout,.hero),body.viewing .layout>*
 @media print{#report{display:none!important}body:has(>.paper){overflow:visible!important}}
 .reportBar #dismiss{margin-top:0}
 .deckTools button:before{content:"";width:11px;height:11px;border:1px solid currentColor;border-radius:2px}
+.archiveLink{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(120deg,#152235,#112f38);padding:clamp(18px,3vw,38px);margin:28px 0;border-radius:14px;border:1px solid var(--line)}
+.archiveLink h2{margin:10px 0}.archiveLink p{max-width:640px}
+@media(min-width:701px) and (max-width:950px){#head nav{gap:14px;font-size:14px}#head .navlink{display:none}}
+@media(max-width:460px){#head nav{font-size:12px;gap:4px}#head nav [aria-current]:before{display:none}}

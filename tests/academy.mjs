@@ -15,6 +15,7 @@ async function open(file,query=''){
  await import('../public/'+(file==='studio'?'studio':'academy')+'.js?case='+session++)
 }
 await open('index')
+assert(document.querySelector("main > .archiveLink a[href='reports.html']"))
 const hero=document.querySelector('main > .hero')
 assert.deepEqual([...hero.children].map(el=>el.className),['copy','preview'])
 for(const selector of ['.units','.sandbox','.extras','footer']){

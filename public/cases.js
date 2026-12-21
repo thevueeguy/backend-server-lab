@@ -1,0 +1,72 @@
+// Editorial summaries of first-party accounts. Practice prompts are our own.
+export const cases=[
+{
+ id:'github',org:'GitHub',date:'21 Oct 2018',topic:'Database failover',title:'How a 43-second network split became a day of degraded service',
+ metric:'24h 11m',unit:'degraded service',source:'https://github.blog/news-insights/company-news/oct21-post-incident-analysis/',
+ impact:'Developers saw stale data and delayed background work. Restoring the network link alone could not bring the database copies back into agreement.',
+ sequence:['East Coast link lost','West promoted','Writes diverge','Replica lag grows'],
+ trigger:'Maintenance on optical equipment briefly isolated the primary East Coast data center from its network hub.',
+ cause:'The failover system still had enough votes elsewhere to promote West Coast databases. Replication was asynchronous. Some writes existed only in the East when the West began accepting new ones. Returning immediately to the old primary would have put the newer writes at risk.',
+ question:'The original region is reachable again. Should you immediately send writes back?',
+ answer:'First identify which writes each region holds. A reachable database can be behind. A fast switch may turn a temporary availability problem into permanent data loss.',
+ timeline:[['22:52 UTC','The link failed and came back 43 seconds later.'],['22:54 UTC','Monitoring raised alarms across several systems.'],['23:07 UTC','Responders locked deployments to limit further changes.'],['Next day','Replicas caught up, the original topology returned and queued work drained.']],
+ fix:'GitHub kept the newly promoted databases authoritative during recovery. Engineers reduced pressure on replicas so they could catch up, switched back after synchronization and paced webhook processing to protect downstream systems.',
+ follow:'GitHub identified automatic promotion across regions as a policy to restrict. The application depended on low database latency within a region.',
+ practice:'Compare read capacity before and after adding a replica. Then explain which requests must read the primary. The lab models capacity and does not reproduce divergent writes.',chapter:6
+},
+{
+ id:'s3',org:'Amazon S3',date:'28 Feb 2017',topic:'Storage',title:'Why reads came back before uploads',
+ metric:'4h 17m',unit:'to placement recovery',source:'https://aws.amazon.com/message/41926/',
+ impact:'S3 operations in Northern Virginia failed. Dependent services accumulated work, so some customers still saw delays after storage recovered.',
+ sequence:['Capacity removed','Index offline','Reads recover','Placement returns'],
+ trigger:'An operator following a billing troubleshooting procedure entered an incorrect parameter. The maintenance tool removed far more servers than intended.',
+ cause:'Both the object index and placement service needed full restarts. The index maps objects to storage locations. New uploads also require placement to choose where data goes. Recovery checks took longer than anticipated at the region’s current scale.',
+ question:'GET requests are succeeding again. Is it safe to declare storage fully recovered?',
+ answer:'Verify uploads separately. A successful read proves an existing object can be located. It says little about the system’s ability to allocate storage for a new one.',
+ timeline:[['09:37 PST','The maintenance operation removed excessive capacity.'],['12:26 PST','Some reads, listings and deletes resumed.'],['13:18 PST','The index recovered fully.'],['13:54 PST','Placement recovered, restoring uploads.']],
+ fix:'AWS brought the index back first, then restored placement. Services that relied on S3 worked through their accumulated backlogs.',
+ follow:'AWS slowed its capacity-removal tool and added minimum capacity checks. It also outlined further work to divide the index into smaller, independently recoverable cells.',
+ practice:'Change the number of shards under write load. Explain how splitting work changes capacity and why independent recovery also requires fault isolation.',chapter:7
+},
+{
+ id:'fastly',org:'Fastly',date:'08 Jun 2021',topic:'Edge delivery',title:'A valid configuration exposed a global software defect',
+ metric:'85%',unit:'of network returned errors',source:'https://www.fastly.com/blog/summary-of-june-8-outage',
+ impact:'Sites relying on Fastly’s content delivery network returned errors across many locations. Monitoring detected the disruption within one minute.',
+ sequence:['Software deployed','Valid change','Edge errors','Trigger disabled'],
+ trigger:'A customer applied a supported configuration that happened to satisfy the conditions for a previously unseen bug.',
+ cause:'The software defect was already present in a rollout that began in May. Many locations shared that code, so distributing traffic across them could not isolate the failure.',
+ question:'Should responders wait for the permanent patch before restoring traffic?',
+ answer:'If a specific configuration can be isolated safely, disabling it can restore service while engineers prepare and test the code fix. Track the temporary mitigation separately.',
+ timeline:[['09:47 UTC','The outage began.'],['10:27 UTC','Engineers identified the triggering configuration.'],['10:36 UTC','Recovery began. Fastly reported normal operation across 95% of its network within 49 minutes.'],['17:25 UTC','Deployment of the permanent software fix began.']],
+ fix:'Fastly disabled the triggering configuration to restore service, then began deploying a correction to the underlying software.',
+ follow:'Fastly committed to reviewing why testing missed the defect and how to shorten mitigation time.',
+ practice:'Take one instance offline and observe how health checks help. What happens if every instance runs the same defective build? Propose a staged rollout with an automatic stop condition.',chapter:3
+},
+{
+ id:'meta',org:'Meta',date:'04 Oct 2021',topic:'DNS & networking',title:'When a backbone failure took the recovery tools with it',
+ metric:'Global',unit:'backbone disruption',source:'https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/',
+ impact:'People could no longer reach Facebook services. Engineers also lost normal remote access and several tools they needed to investigate.',
+ sequence:['Backbone down','DNS routes withdrawn','Tools unreachable','On-site recovery'],
+ trigger:'A maintenance command intended to assess backbone capacity disconnected data centers. A defect in the command auditing tool let the change proceed.',
+ cause:'DNS locations stopped advertising their network routes when they could no longer reach data centers. This health policy made sense for one isolated location. When every location lost connectivity, working DNS servers became unreachable together.',
+ question:'Would adding DNS servers with the same health policy have solved the outage?',
+ answer:'Every copy could still withdraw its route for the same reason. Check shared dependencies and keep a recovery path that remains available when production networking and DNS fail together.',
+ timeline:[['Maintenance','The backbone disconnected.'],['Cascade','DNS routes disappeared and internal tools failed.'],['Recovery','Engineers gained physical access and restored backbone connectivity.'],['Restart','Traffic returned in stages to avoid a second outage.']],
+ fix:'Engineers went to the data centers, reconnected the backbone and managed the return of service to avoid overwhelming infrastructure with simultaneous requests.',
+ follow:'Meta described plans to extend its failure exercises to cover a complete backbone shutdown.',
+ practice:'Run the launch exercise. Check available headroom as demand rises. Then sketch a recovery path independent of the production network. DNS and routing are discussion topics here.',chapter:15
+},
+{
+ id:'cloudflare',org:'Cloudflare',date:'17 Jul 2020',topic:'Traffic routing',title:'Why a single location attracted traffic from across the network',
+ metric:'27 min',unit:'of disruption',source:'https://blog.cloudflare.com/cloudflare-outage-on-july-17-2020/',
+ impact:'Cloudflare reported an approximately 50% decline in network traffic. The disruption affected some geographies while others continued operating.',
+ sequence:['Link failure','Policy change','Traffic concentrates','Router isolated'],
+ trigger:'A backbone link failure caused congestion. Engineers adjusted routing in Atlanta to reduce the load there.',
+ cause:'The change removed a condition that limited which routes received a higher preference. The broader rule made Atlanta look like the best destination for traffic from many other locations. A local change had network-wide effects.',
+ question:'Why could adding total capacity leave the problem unchanged?',
+ answer:'Capacity elsewhere stays idle while traffic keeps choosing the same destination. Measure the distribution across locations and correct the routing decision.',
+ timeline:[['20:25 UTC','A link failed between Newark and Chicago.'],['21:12 UTC','The Atlanta change concentrated backbone traffic.'],['21:39 UTC','Engineers isolated the router and normal traffic began to return.'],['Afterward','Separate congestion affected log processing while the edge continued operating.']],
+ fix:'Cloudflare disconnected the Atlanta router from the backbone so other routes could carry the traffic.',
+ follow:'Cloudflare changed the preference of local routes and proposed limits on how many routes a backbone peer could advertise.',
+ practice:'Compare a hot Kafka partition with an overloaded network location. Watch individual queues while changing key distribution. The shared lesson is uneven load, although the routing mechanisms differ.',chapter:11
+}]
