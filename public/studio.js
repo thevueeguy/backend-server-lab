@@ -32,6 +32,7 @@ function draft(){
 }
 const saved=lesson?null:draft()
 let config={...(lesson?.config||saved?.config||starter)},load=lesson?.load??saved?.load??2400,writes=lesson?.writes??saved?.writes??25
+let peakLoss=0,startCost=0
 let priorBatch=null,series=[]
 let selected=lesson?.part||'api',faults=[],state=blank(),running=!lesson,testing=false,time=0,hold=0,failed=0,peak=0,last='',log=[],attempted=false
 header(2)
@@ -41,6 +42,7 @@ $('main').innerHTML=`
 <h1>${lesson?.title||'Server room'}</h1></div><div class="buttons">
 ${lesson?'<a href="studio.html?chapter='+(index+1)+(exam?'':'&mode=test')+'">'+(index===14?'Restart exam':exam?'Guided mode':'Test yourself')+'</a>':'<a href="room.html">16-bay editor ↗</a>'}
 <button id="reset">Reset</button><button class="primary" id="run"></button></div></div>
+<ol class="phases" aria-label="Session progress"><li>01 Design</li><li>02 Observe</li><li>03 Stabilize</li><li>04 Review</li></ol>
 <div class="layout">
 <aside class="panel brief">
 ${lesson?`<small>${exam?'PRACTICAL TEST':'THE SCENARIO'}</small><p>${lesson.story}</p>
@@ -57,14 +59,14 @@ ${exam?'':'<details><summary>Need a hint?</summary><p>'+lesson.hint+'</p></detai
 </aside>
 <div class="center">
 <div class="stats">${['Served /s','Lost /s','Queue lag','Credits /h'].map((s,i)=>'<div>'+s+'<b id="v'+i+'"></b></div>').join('')}</div>
-<section class="stage"><div class="line"><span id="health" class="pill"></span><small id="clock"></small><button id="pause">Pause</button></div>
+<section class="stage" id="floor"><div class="line"><span id="health" class="pill"></span><small id="clock"></small><button id="pause">Pause</button></div>
 <div class="diagram"><svg viewBox="0 0 100 100" preserveAspectRatio="none" id="paths" aria-hidden="true"></svg>${keys.map((k,i)=>'<button class="device" data-part="'+k+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"><img src="plates/'+catalog[k][1]+'.webp" alt=""><b></b></button>').join('')}</div>
-<div id="notice" role="status"></div><p class="muted" id="diagnosis"></p></section>
+<div id="notice" role="status"></div><p class="muted" id="diagnosis"></p><p id="impact"></p></section>
 <section class="panel telemetry"><div class="line"><h3>Live telemetry</h3><small>PER SECOND</small></div><div id="numbers"></div><div class="line chartTitle"><span>Served /s</span><span>Lost /s</span><span>Last 30 seconds</span></div><svg id="history" viewBox="0 0 300 42" preserveAspectRatio="none" aria-label="Throughput history" role="img"></svg><div id="offsets"></div></section>
 <section class="panel"><div class="line"><h3>Incident log</h3><small id="total"></small></div><ol id="log"></ol></section></div>
 <aside class="panel inspect"><small>COMPONENT INSPECTOR</small><p class="muted">Select a machine to install or configure it. Dimmed machines are available to add.</p>
 <div id="equipment">${keys.map(k=>'<button data-key="'+k+'">'+names[k]+'</button>').join('')}</div>
-<div id="settings"></div><p id="feedback" role="status"></p>
+<div id="settings"></div><a class="jump" href="#floor">↑ Back to system</a><p id="feedback" role="status"></p>
 <details><summary>How this model works</summary><p>Each virtual CPU serves 1,500 requests/s. One shard handles 2,000 operations/s. Kafka buffers 20,000 events. Workers poll 15 times/s. Capacity, perfect filtering and credits are illustrative assumptions. Nothing here sends traffic, provisions cloud resources or tests a real security posture.</p></details></aside>
 </div><div id="audioInfo"></div>
 <dialog id="report" aria-labelledby="reportTitle"></dialog>`
@@ -125,7 +127,7 @@ $('settings').onchange=e=>{
 }
 document.querySelectorAll('[data-key],[data-part]').forEach(el=>el.onclick=()=>{
  inspect(el.dataset.key||el.dataset.part)
- if(el.dataset.part&&window.innerWidth<1050)$('settings').scrollIntoView({block:'center'})
+ if(el.dataset.part&&window.innerWidth<=1050)$('settings').scrollIntoView({block:'center'})
 })
 function wires(){
  const path=(a,b)=>'<path d="M'+pos[a].join(' ')+'L'+pos[b].join(' ')+'"/>'
@@ -148,8 +150,19 @@ function chart(){
   return '<g><title>'+x.t+'s · '+fmt(x.served)+' served · '+fmt(x.lost)+' lost</title><rect x="'+left+'" y="'+(41-h)+'" width="8" height="'+h+'" fill="#88eac2"/><rect x="'+left+'" y="'+(41-h-l)+'" width="8" height="'+l+'" fill="#ff9d91"/></g>'
  }).join('')
 }
+function phase(index){
+ document.querySelectorAll('.phases li').forEach((el,i)=>{
+  if(index===i)el.setAttribute('aria-current','step')
+  else el.removeAttribute('aria-current')
+ })
+}
 function render(m=tick(config,load,writes,faults,state)){
  const currentLag=state.offsets.reduce((n,x,i)=>n+x-state.commits[i],0)
+ phase(testing?(time<5?1:2):lesson?0:faults.length?2:1)
+ document.body.dataset.alarm=String(!m.ok)
+ document.body.dataset.paused=String(!running)
+ $('impact').className=m.exposed||m.lost?'loss':''
+ $('impact').textContent=m.exposed?'Risk remains even if every customer request succeeds.':m.lost?fmt(m.lost)+' of '+fmt(m.demand)+' requests fail each second.':currentLag?fmt(currentLag)+' accepted jobs still waiting · '+fmt(m.incoming)+' in / '+fmt(m.done)+' out per second.':'All '+fmt(m.served)+' requests/s served · queue clear.'
  $('clock').textContent=time+(testing?'/60s · ':'s · ')+fmt(m.demand)+' req/s'
  $('health').textContent=m.health
  $('health').className='pill '+(m.ok?'':m.exposed||m.lost?'danger':'warn')
@@ -204,6 +217,7 @@ function inject(ids){
 }
 function begin(){
  series=[];chart();state=blank();log=[];time=hold=failed=peak=0;faults=lesson?[]:faults
+ peakLoss=0;startCost=cost(config)
  testing=running=attempted=true
  if(!lesson){
   for(const b of document.querySelectorAll('.brief button,.brief input'))b.disabled=true
@@ -220,7 +234,7 @@ function advance(){
  series.push({served:m.served,lost:m.lost,t:time})
  if(series.length>30)series.shift()
  chart()
- state=m;failed+=m.lost;peak=Math.max(peak,m.lag)
+ peakLoss=Math.max(peakLoss,m.lost);state=m;failed+=m.lost;peak=Math.max(peak,m.lag)
  if(last!==m.health)record(m.health+' · '+(exam?'Check telemetry.':m.reason))
  if(testing&&(!lesson||time>=5))hold=m.ok&&(!lesson||lesson.check(config,m,cost(config)))?hold+1:0
  render(m)
@@ -232,13 +246,17 @@ function report(){
  const modal=$('report'),passed=hold>=5
  if(lesson&&!passed){faults=[];priorBatch=null}
  const summary='<small>'+time+'s · SIMULATION REPORT</small><h2 id="reportTitle">'+(passed?'System stabilized':'Test finished')+'</h2><p>'+fmt(failed)+' total failed requests · '+fmt(peak)+' peak queue · '+cost(config)+' credits/h</p>'
- modal.innerHTML=summary+'<div id="outcome"></div>'
+ phase(3)
+ const evidence='<div class="evidence"><span></span><small>PEAK</small><small>FINISH</small><span>Lost /s</span><b>'+fmt(peakLoss)+'</b><b>'+fmt(state.lost)+'</b><span>Queued jobs</span><b>'+fmt(peak)+'</b><b>'+fmt(state.lag)+'</b></div>'
+ modal.innerHTML=summary+evidence+'<p>Cost from start to finish &nbsp; '+startCost+' → '+cost(config)+' credits/h</p><div id="outcome"></div><button id="dismiss">Return to room</button>'
+ $('dismiss').onclick=()=>modal.close()
  const out=$('outcome')
  if(lesson&&passed){
   out.innerHTML='<h3>Checkpoint</h3><p>'+lesson.question+'</p>'+lesson.answers.map((a,i)=>'<button data-answer="'+i+'">'+a+'</button>').join('')+'<p role="status" id="answer"></p>'
   out.onclick=e=>{
    if(e.target.dataset.answer===undefined)return
    if(+e.target.dataset.answer!==lesson.correct){$('answer').textContent='Try again. '+lesson.why;return}
+   $('dismiss').textContent='Return to room'
    const stored=complete(index)
    out.innerHTML='<small>CHAPTER COMPLETE</small><p>'+lesson.why+'</p><p>'+(stored?progress().size+' of 15 complete on this device.':'Storage unavailable. Progress is temporary.')+'</p><div class="buttons"><a href="path.html">Learning path</a><a class="primary" href="'+(index<14?'studio.html?chapter='+(index+2):'studio.html')+'">'+(index<14?'Next chapter →':'Enter server room →')+'</a></div>'
   }
@@ -246,8 +264,10 @@ function report(){
   out.innerHTML='<p>'+(passed?'The last five seconds were healthy. Review total losses before deciding whether this design is acceptable.':'The system needs five healthy seconds and must meet all design criteria.')+'</p><p>'+(lesson?lesson.hint:state.reason)+'</p><button class="primary" id="retry">Back to design</button>'
   $('retry').onclick=()=>modal.close()
  }
- modal.oncancel=e=>{if(lesson&&passed&&modal.querySelector('[data-answer]'))e.preventDefault()}
+ $('dismiss').hidden=!(lesson&&passed)
+ $('dismiss').textContent='Leave checkpoint without credit'
  modal.onclose=()=>{
+  if(lesson){state=blank();faults=[];priorBatch=null;hold=0}
   if(!lesson)for(const b of document.querySelectorAll('.brief button,.brief input'))b.disabled=false
   running=!lesson;render()
  }
@@ -287,7 +307,7 @@ if(!lesson){
  }
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&running){running=false;if(audio.enabled){audio.stopSpeech();audio.airflow(0,0)}$('pause').textContent='Resume'}
+ if(document.hidden&&running){running=false;if(audio.enabled){audio.stopSpeech();audio.airflow(0,0)}document.body.dataset.paused='true';$('pause').textContent='Resume'}
 })
 inspect(selected);record(lesson?'Ready. Run the test to begin.':'Sandbox online.');render();save()
 setInterval(advance,1000)

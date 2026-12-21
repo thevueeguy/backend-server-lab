@@ -1,5 +1,7 @@
 # Architect · Backend Server Lab
 
+[Product requirements](PRD.md) · [Design flow](DESIGN-FLOW.md)
+
 Build a server room, trigger an incident, then rewind and test a different design against the same requests. Architect is a browser-based system design lab for learning how failures spread across a backend.
 
 [Launch the lab](https://architect-incident-lab.vercel.app/) · [Try a replay](https://architect-incident-lab.vercel.app/replay.html?case=0&at=18&plan=11-warm) · [Read the design](DESIGN.md)

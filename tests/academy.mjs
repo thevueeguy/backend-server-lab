@@ -16,7 +16,10 @@ async function open(file,query=''){
 }
 await open('index')
 assert.equal($('lost').textContent,'900')
+assert.equal($('served').textContent,'1,500');assert.equal($('cost').textContent,'10')
 $('toggle').click();assert.equal($('lost').textContent,'0')
+assert.equal($('served').textContent,'2,400');assert.equal($('cost').textContent,'12')
+$('toggle').click();assert.equal($('lost').textContent,'900')
 await open('path')
 assert.equal(document.querySelectorAll('.lesson').length,15)
 const solutions=[
@@ -41,6 +44,8 @@ for(const [i,l] of course.entries()){
  for(let j=0;j<54&&!$('report').open;j++)step()
  assert($('report').open,l.title)
  assert.match($('report').textContent,/Checkpoint/,l.title)
+ assert.equal(document.querySelector(".phases [aria-current]").textContent,"04 Review")
+ assert(!document.querySelector(".evidence").textContent.includes("undefined"))
  click('[data-answer="'+((l.correct+1)%l.answers.length)+'"]')
  assert(!localStorage.getItem('architect-academy-v1'))
  click('[data-answer="'+l.correct+'"]')
