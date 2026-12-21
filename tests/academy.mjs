@@ -15,6 +15,12 @@ async function open(file,query=''){
  await import('../public/'+(file==='studio'?'studio':'academy')+'.js?case='+session++)
 }
 await open('index')
+const hero=document.querySelector('main > .hero')
+assert.deepEqual([...hero.children].map(el=>el.className),['copy','preview'])
+for(const selector of ['.units','.sandbox','.extras','footer']){
+ assert(document.querySelector('main > '+selector),selector+' must sit outside the demo row')
+}
+assert.equal(document.querySelectorAll('main > .units > a').length,4)
 assert.equal($('lost').textContent,'900')
 assert.equal($('served').textContent,'1,500');assert.equal($('cost').textContent,'10')
 $('toggle').click();assert.equal($('lost').textContent,'0')

@@ -15,7 +15,7 @@ button:hover:not(:disabled),select:hover,.secondary:hover,.unit:hover,.extras a:
 #head .shell,.line,.intro,.hero{justify-content:space-between}
 #head .shell{min-height:74px}
 .brand{font-size:23px;font-weight:750;letter-spacing:-1px;gap:9px}
-.brand svg,small,em,.section a,nav [aria-current],nav a:hover,.lesson:hover strong{color:var(--accent)}
+.brand svg,small,em,.section a:not(.primary):not(.secondary),nav [aria-current],nav a:hover,.lesson:hover strong{color:var(--accent)}
 nav{gap:32px;color:var(--sub);font-weight:600;font-size:15px}
 .navlink{font-size:14px;font-weight:650}
 h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.09;letter-spacing:-.045em}
