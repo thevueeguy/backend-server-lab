@@ -43,7 +43,7 @@ $('extra').innerHTML='<button id="sound">Enable sound</button>'
 $('main').innerHTML=`
 <div class="line title"><div><small>${lesson?'CHAPTER '+num(index)+' / 15 &nbsp; · &nbsp; '+groups[groupOf(index)].toUpperCase():'SANDBOX &nbsp; / &nbsp; SIMULATED TRAFFIC'}</small>
 <h1>${lesson?.title||'Server room'}</h1></div><div class="buttons">
-${lesson?'<a href="studio.html?chapter='+(index+1)+(exam?'':'&mode=test')+'">'+(index===14?'Restart exam':exam?'Guided mode':'Test yourself')+'</a>':'<a href="room.html">16-bay editor ↗</a>'}
+${lesson?'<a href="studio.html?chapter='+(index+1)+(exam?'':'&mode=test')+'">'+(index===14?'Restart exam':exam?'Guided mode':'Test yourself')+'</a>':'<a href="room.html">16-bay editor →</a>'}
 <button id="lastReport" hidden>Last report</button><button id="reset">Reset</button><button class="primary" id="run"></button></div></div>
 <ol class="phases" aria-label="Session progress"><li>01 Design</li><li>02 Observe</li><li>03 Stabilize</li><li>04 Review</li></ol>
 <div class="layout">
@@ -100,7 +100,7 @@ function inspect(k){
  if(k==='worker'&&count)html+='<p class="muted">15 polls/s × '+config.batch+' records = '+fmt(config.batch*15)+' jobs/s per active worker.</p>'
  if(k==='kafka'&&count)html+='<p class="muted">Topic · orders<br>Group · fulfillment<br>Capacity · 20,000 waiting jobs</p>'
  const [link,url]=resources[k]
- $('settings').innerHTML=html+'<a class="back" target="_blank" rel="noopener" href="'+url+'">'+link+' ↗</a>'
+ $('settings').innerHTML=html+'<a class="back" target="_blank" rel="noopener" href="'+url+'">'+link+' →</a>'
  $('plus').onclick=()=>change(k,count+1)
  $('minus').onclick=()=>change(k,count-1)
  $('feedback').textContent=''

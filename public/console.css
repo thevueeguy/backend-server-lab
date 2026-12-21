@@ -144,3 +144,5 @@ body.viewing #head,body.viewing main>*:not(.layout,.hero),body.viewing .layout>*
 @media(max-width:880px){.sheet{width:34%;right:4%}}
 @media(max-width:620px){.sheet{display:none}.sample{display:block;padding:22px}}
 @media print{#report{display:none!important}body:has(>.paper){overflow:visible!important}}
+.reportBar #dismiss{margin-top:0}
+.deckTools button:before{content:"";width:11px;height:11px;border:1px solid currentColor;border-radius:2px}
